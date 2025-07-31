@@ -1,4 +1,4 @@
-# House Price Prediction and Explanation App
+# 🏠 House Price Prediction and Explanation App
 
 This project is a machine learning web application built with **Streamlit** that predicts house prices based on the **Boston House Price Dataset** using an XGBoost regression model. The app also uses OpenAI's language model (GPT-4) to explain the predicted price based on the features provided.
 
