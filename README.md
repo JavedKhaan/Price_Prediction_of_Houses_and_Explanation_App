@@ -1,89 +1,109 @@
-# 🏠 House Price Prediction and Explanation App
+# House Price Prediction & Explanation App
 
-This project is a machine learning web application built with **Streamlit** that predicts house prices based on the **Boston House Price Dataset** using an XGBoost regression model. The app also uses OpenAI's language model (GPT-4) to explain the predicted price based on the features provided.
+A Streamlit application that combines a trained XGBoost regression model with a language-model-generated explanation of a prediction.
 
-## Table of Contents
-1. [Project Overview](#project-overview)
-2. [Features](#features)
-3. [Setup Instructions](#setup-instructions)
-4. [How to Use](#how-to-use)
-5. [Future Improvements](#future-improvemewnts)
-6. [License](#license)
+## Overview
 
-## Project Overview
+The application accepts eight housing-related features, predicts a price using a pre-trained model, and requests a natural-language explanation of the result.
 
-This web application allows users to input various features of a house and receive a predicted price based on a trained XGBoost model. Additionally, it generates an explanation for the predicted price using OpenAI's language model based on the input features provided by the user. If no valid input is given, the LLM will notify the user that no features were provided.
+**Important:** The project currently uses the Boston housing-style feature set described in the source code. This is an educational demonstration, not a live property valuation service. Predictions should not be treated as current market prices.
 
 ## Features
 
-- **House Price Prediction**: Predict house prices using a trained machine learning model based on user input features such as median income, house age, number of rooms, and more.
-- **Explanation Generation**: The app uses OpenAI's GPT model to explain the predicted price by considering the factors provided.
-- **Error Handling**: If no inputs are provided or if they are invalid, the LLM will return an appropriate response without generating explanations.
-  
-## Setup Instructions
+- Interactive input form built with Streamlit
+- Prediction using a pre-trained XGBoost model loaded with Joblib
+- Optional natural-language explanation using an OpenAI-compatible API
+- Clear separation between numeric prediction and generated explanation
 
-### 1. Clone the Repository
+## Tech stack
 
+Python · Streamlit · XGBoost · Joblib · NumPy · python-dotenv · LangChain
+
+## Repository contents
+
+- `app.py` — Streamlit application
+- `House_Price_Prediction.ipynb` — model development notebook
+- `requirements.txt` — Python dependencies
+- `trained_model.pkl` — expected pre-trained model artifact (if supplied separately)
+
+## Setup
+
+### 1. Clone the repository
+
+```bash
 git clone https://github.com/JavedKhaan/Price_Prediction_of_Houses_and_Explanation_App.git
 cd Price_Prediction_of_Houses_and_Explanation_App
+```
 
+### 2. Create a virtual environment
 
+```bash
+python -m venv .venv
+```
 
-### Install Dependencies
-Install the necessary dependencies by running:
+Activate it:
 
+- Windows PowerShell: `.venv\\Scripts\\Activate.ps1`
+- macOS/Linux: `source .venv/bin/activate`
+
+### 3. Install dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-Ensure the following dependencies are included:
+### 4. Configure the API key
 
-streamlit
-xgboost
-joblib
-langchain
-python-dotenv
+Create a local `.env` file in the project root:
 
-### Add Your OpenAI API Key
-Create a .env file in the root of your project and add your OpenAI API key like this:
+```env
+OPENAI_API_KEY=your_api_key_here
+```
 
-OPENAI_API_KEY=your-openai-api-key
+Never commit your real `.env` file or API key. The repository includes an `.env.example` template for reference.
 
-### Load the Trained Model
-Ensure the pre-trained XGBoost model (trained_model.pkl) is in the root directory. If you want to use your own model, replace the file with your trained model.
+### 5. Provide the model artifact
 
-### Run the Application
-Start the app by running the following command:
+Place the expected `trained_model.pkl` file in the project root. The application cannot start its prediction flow without this file.
 
-### streamlit run app.py
-This will launch the application locally on http://localhost:8501/.
+### 6. Run the application
 
-## How to Use
-Input House Features: Enter values for median income, house age, number of rooms, and other features.
-Click 'Predict': The app will predict the house price and display it.
-LLM Explanation: The app provides an explanation of the prediction using OpenAI's GPT-4 model.
+```bash
+streamlit run app.py
+```
 
-## Inputs:
-MedInc: Median income in the area.
-HouseAge: Age of the house.
-AveRooms: Average number of rooms.
-AveBedrms: Average number of bedrooms.
-Population: Population of the area.
-AveOccup: Average number of people per household.
-Latitude: Latitude of the house location.
-Longitude: Longitude of the house location.
+Open the local URL printed by Streamlit (usually http://localhost:8501).
 
-## Outputs:
-Predicted House Price: Displays the predicted house price.
-Explanation: A detailed explanation of the price based on input features and market context, generated by the LLM.
+## Inputs
 
-## Future Improvements
-Add additional house features to improve model accuracy.
-Integrate a database to store user inputs and predictions for analysis.
-Allow the LLM to give more detailed market recommendations based on inputs.
-Troubleshooting
-Common Issues:
-Model file not found: Ensure that the trained_model.pkl file is in the correct directory.
-OpenAI API Key not set: Make sure the .env file is correctly configured with your OpenAI API key.
-Dependencies not installed: Double-check that all packages in requirements.txt are installed.
+The application currently collects:
+- Median income
+- House age
+- Average rooms and bedrooms
+- Population
+- Average occupancy
+- Latitude and longitude
 
-## LICENSE 
-[MIT License](LICENSE)
+## Security note
+
+A previously committed environment file was removed from the current branch. If it contained a real API key, revoke or rotate that key immediately. Removing a file from the latest commit does not erase it from Git history.
+
+## Known limitations
+
+- The app expects a pre-trained model artifact that may need to be supplied separately.
+- The model and dataset are educational; they are not suitable for real-world property valuation without updated data and validation.
+- The language-model explanation is generated text and may be inaccurate.
+- Dependency compatibility and the legacy LangChain/OpenAI integration should be reviewed before deployment.
+- Automated tests and a deployment workflow have not yet been added.
+
+## Roadmap
+
+- Add input validation and robust handling for missing API credentials
+- Pin and verify dependency versions
+- Add model evaluation metrics and a documented training pipeline
+- Add automated tests
+- Deploy a demo with secrets stored in the hosting provider's secret manager
+
+## License
+
+See [LICENSE.txt](LICENSE.txt).
