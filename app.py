@@ -1,76 +1,111 @@
-import streamlit as st
+import os
+from pathlib import Path
+
 import joblib
 import numpy as np
+import streamlit as st
 from dotenv import load_dotenv
-import os
-from langchain.llms import OpenAI
 
-# Load environment variables
 load_dotenv()
 
-# Get OpenAI API key
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-os.environ["OPENAI_API_KEY"] = OPENAI_API_KEY
+st.set_page_config(page_title="California Housing Value Estimator", page_icon="🏠")
+st.title("California Housing Value Estimator")
+st.caption(
+    "Educational machine-learning demo using the California Housing dataset "
+    "(1990 U.S. Census block-group data). It is not a current property valuation tool."
+)
 
-# Load the trained model
-model = joblib.load('trained_model.pkl') # Ensure the path to your saved model is correct
+MODEL_PATH = Path(__file__).with_name("trained_model.pkl")
 
-# Streamlit interface
-st.title('House Price Prediction and Explanation App')
+@st.cache_resource
+def load_model():
+    return joblib.load(MODEL_PATH)
 
-# Create input fields for each feature
-MedInc = st.number_input('Median Income (MedInc)', min_value=0.0, format="%.4f")
-HouseAge = st.number_input('House Age (HouseAge)', min_value=0)
-AveRooms = st.number_input('Average Number of Rooms (AveRooms)', min_value=0)
-AveBedrms = st.number_input('Average Number of Bedrooms (AveBedrms)', min_value=0)
-Population = st.number_input('Population', min_value=0)
-AveOccup = st.number_input('Average Occupancy (AveOccup)', min_value=0.0, format="%.4f")
-Latitude = st.number_input('Latitude', format="%.4f")
-Longitude = st.number_input('Longitude', format="%.4f")
+if not MODEL_PATH.exists():
+    st.error(
+        "The trained model file (trained_model.pkl) is missing. "
+        "Run the training notebook and place the exported file beside app.py."
+    )
+    st.stop()
 
-# Initialize the LLM with the OpenAI model (e.g., GPT-4)
-llm = OpenAI(temperature=0.8, model_name="gpt-4-0-mini")
+try:
+    model = load_model()
+except Exception as exc:
+    st.error(f"The trained model could not be loaded: {exc}")
+    st.stop()
 
-# When the user presses the 'Predict' button, predict the house price will be display
-if st.button('Predict'):# Create a numpy array from the user input
-    user_input = np.array([MedInc, HouseAge, AveRooms, AveBedrms, Population, AveOccup, Latitude, Longitude]).reshape(1, -1)
-    
-    # Predict the price
-    prediction = model.predict(user_input)
-    # Display the predicted price
-    st.success(f"The predicted house price is: ${prediction[0]:,.2f}")
+st.subheader("Enter census block-group features")
 
-    # Prepare input features and predicted price for the LLM
-    input_features = {
-        "Median Income": MedInc,
-        "House Age": HouseAge,
-        "Average Rooms": AveRooms,
-        "Average Bedrooms": AveBedrms,
-        "Population": Population,
-        "Average Occupancy": AveOccup,
-        "Latitude": Latitude,
-        "Longitude": Longitude
-        }
+col1, col2 = st.columns(2)
+with col1:
+    med_inc = st.number_input("Median income (MedInc, $10,000 units)", min_value=0.0, value=3.0, step=0.1)
+    house_age = st.number_input("Median house age (years)", min_value=0.0, value=20.0, step=1.0)
+    ave_rooms = st.number_input("Average rooms per household", min_value=0.0, value=5.0, step=0.1)
+    ave_bedrms = st.number_input("Average bedrooms per household", min_value=0.0, value=1.0, step=0.1)
+with col2:
+    population = st.number_input("Block-group population", min_value=0.0, value=1000.0, step=10.0)
+    ave_occup = st.number_input("Average household occupancy", min_value=0.0, value=3.0, step=0.1)
+    latitude = st.number_input("Latitude", value=36.0, format="%.4f")
+    longitude = st.number_input("Longitude", value=-119.0, format="%.4f")
 
-    # Create a prompt for the LLM
-    prompt = f"""
-    The predicted house price is ${prediction[0]:,.2f}. 
-    Based on the following house features: 
-    - Median Income: {MedInc}
-    - House Age: {HouseAge} years
-    - Average Number of Rooms: {AveRooms}
-    - Average Number of Bedrooms: {AveBedrms}
-    - Population: {Population}
-    - Average Occupancy: {AveOccup}
-    - Latitude: {Latitude}
-    - Longitude: {Longitude}
-    Explain the advantages and disadvantages of this house at the predicted price. Include factors related to the features and market context.
-    and if all the features are not being filled or zero then do not explain advantages and disadvantages instead respond that there is no any input provided.
-    """
+if st.button("Estimate value", type="primary"):
+    features = np.array(
+        [[med_inc, house_age, ave_rooms, ave_bedrms, population,
+          ave_occup, latitude, longitude]],
+        dtype=float,
+    )
 
-    # Get the explanation from the LLM
-    llm_response = llm(prompt)  # Use the new `create` method
+    try:
+        # The California Housing target is expressed in units of $100,000.
+        predicted_value = float(model.predict(features)[0])
+        estimated_usd = predicted_value * 100_000
+        st.success(f"Estimated median value: ${estimated_usd:,.0f}")
+        st.caption(
+            "The model predicts a census block-group median value, not the price "
+            "of an individual property. The source data is from the 1990 U.S. Census."
+        )
+    except Exception as exc:
+        st.error(f"Prediction failed: {exc}")
+        st.stop()
 
-    # Display the explanation
-    st.subheader("Explanation from the LLM")
-    st.write(llm_response)
+    api_key = os.getenv("OPENAI_API_KEY")
+    if not api_key:
+        st.info("Add OPENAI_API_KEY to your local .env file to enable the optional AI explanation.")
+    else:
+        try:
+            from openai import OpenAI
+
+            client = OpenAI(api_key=api_key)
+            response = client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "Explain machine-learning estimates carefully. Do not present "
+                            "1990 census data as current market information. Explain that "
+                            "these are block-group averages, not individual property features. "
+                            "Do not invent local market facts."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"The model estimated a block-group median value of "
+                            f"${estimated_usd:,.0f}. Features: median income="
+                            f"{med_inc} (in $10,000 units), median house age="
+                            f"{house_age} years, average rooms={ave_rooms}, "
+                            f"average bedrooms={ave_bedrms}, population="
+                            f"{population}, average occupancy={ave_occup}, "
+                            f"latitude={latitude}, longitude={longitude}. "
+                            "Give a brief explanation of how these features may relate to "
+                            "the estimate and clearly state the dataset limitations."
+                        ),
+                    },
+                ],
+                temperature=0.3,
+            )
+            st.subheader("AI-generated explanation")
+            st.write(response.choices[0].message.content)
+        except Exception as exc:
+            st.warning(f"The numeric prediction succeeded, but the AI explanation failed: {exc}")
